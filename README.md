@@ -3,7 +3,8 @@
 A minimal interval timer for iPhone and Apple Watch. It loops **45 seconds of work** and **15 seconds of rest** forever until you stop it, and keeps the two devices in sync.
 
 - iPhone app, Apple Watch app, and a Live Activity (lock screen, Dynamic Island, watch Smart Stack)
-- SwiftUI, no third-party dependencies, no HealthKit
+- SwiftUI, no third-party code dependencies, no HealthKit
+- Ten colour themes, synced between the two devices
 - Work/rest lengths are adjustable (5–300 s, in 5 s steps)
 
 > Personal development project, installed straight to devices with a development certificate. It is not on the App Store.
@@ -13,7 +14,8 @@ A minimal interval timer for iPhone and Apple Watch. It loops **45 seconds of wo
 | | iPhone | Apple Watch |
 |---|---|---|
 | Infinite work/rest loop | yes | yes |
-| Display | pulsing circle, round counter | progress fill behind a large countdown |
+| Display | draining ring around a large countdown, round counter | the same ring, lettered in Barlow Condensed |
+| Last 3 seconds of a phase | colour change and one pulse per second | the same |
 | Cues | haptics in the foreground | multi-pulse haptics, plus queued notifications when the app is not frontmost |
 | Runs with screen locked / wrist down | yes (silent background audio) | yes (background runtime session + notifications) |
 | Live Activity | yes | shown in the Smart Stack |
@@ -63,8 +65,9 @@ The watch must be unlocked, on your wrist, and have **Developer Mode** enabled (
 
 ## Using it
 
-- **iPhone:** play/pause and reset buttons; work and rest steppers are locked while a session is in progress.
-- **Watch:** set work and rest with the − / + buttons, tap **START**. Pause and stop (✕) are at the bottom. The ✕ ends the session; swiping the app away does not.
+- **Setup:** work and rest are two arcs on one ring, with work selected to begin with. Tap an arc, or tap the time to switch between the two; change it with − / + (hold to repeat), then tap ▶. The watch also takes the Digital Crown; the iPhone also has WORK / REST chips.
+- **While running:** there is only pause; ✕ (end) appears once paused. In the last 3 seconds of each phase the ring pulses in red, or in ice cyan on the warm themes (Ember, Sunset, Blossom, Ruby). With Reduce Motion it only changes colour.
+- **Themes:** on the iPhone, tap the palette button (top right); on the watch, touch and hold the setup screen. Swipe through the previews (or turn the crown on the watch) and pick one. The other device follows when it can reach this one, or the next time it opens.
 - On first start the watch asks for **notification** permission. Allow it, otherwise cues will not fire while the wrist is down.
 - Enable **Live Activities** for Holly Workout in iPhone Settings if the lock-screen card does not appear.
 
@@ -76,7 +79,8 @@ WorkoutTimerWatch/     watch app (WatchIntervalTimer, WatchContentView)
 HollyWidgets/          Live Activity widget extension
 Shared/                code compiled into several targets
   Connectivity.swift       WatchConnectivity sync + saved loop state
-  PulseView.swift          the pulse animation
+  PulseView.swift          the iPhone session ring
+  Theme.swift              the ten themes, alert colours and pulse curve
   WorkoutActivityAttributes.swift   Live Activity data
 docs/ARCHITECTURE.md   how the timer, sync and background behaviour work
 ```
@@ -97,3 +101,5 @@ docs/ARCHITECTURE.md   how the timer, sync and background behaviour work
 ## License
 
 [MIT](LICENSE)
+
+The Watch app bundles [Barlow Condensed](https://github.com/jpt/barlow) under the SIL Open Font License ([copy](WorkoutTimerWatch/BarlowCondensed-OFL.txt)).

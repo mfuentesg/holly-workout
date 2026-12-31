@@ -110,20 +110,60 @@ final class Connectivity: NSObject {
         var command = command
         command.stamp = max(command.sentAt, lastHandled + 0.001)
         lastHandled = command.stamp
+        let message = command.dictionary.merging(themeFields) { $1 }
         if session.isReachable {
-            session.sendMessage(command.dictionary, replyHandler: nil, errorHandler: nil)
+            session.sendMessage(message, replyHandler: nil, errorHandler: nil)
         }
         // Also leave it as the latest state for a counterpart that isn't running yet.
-        try? session.updateApplicationContext(command.dictionary)
+        try? session.updateApplicationContext(message)
+    }
+
+    private var themeFields: [String: Any] {
+        [Theme.key: Theme.current.id, Theme.stampKey: UserDefaults.standard.double(forKey: Theme.stampKey)]
+    }
+
+    /// A theme picked on this device.
+    func chooseTheme(_ id: String) {
+        let d = UserDefaults.standard
+        d.set(max(Date().timeIntervalSince1970, d.double(forKey: Theme.stampKey) + 0.001), forKey: Theme.stampKey)
+        d.set(id, forKey: Theme.key)
+        sendTheme()
+    }
+
+    /// Tells the other device the theme without disturbing the last command in the context.
+    func sendTheme() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        var context = session.applicationContext
+        context.merge(themeFields) { $1 }
+        try? session.updateApplicationContext(context)
+        if session.isReachable {
+            session.sendMessage(themeFields, replyHandler: nil, errorHandler: nil)
+        }
     }
 
     /// Re-reads the other device's latest state, e.g. when coming back to the foreground.
     func reconcile() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         receive(WCSession.default.receivedApplicationContext, viaContext: true)
+        sendTheme() // in case the other device missed the last change
     }
 
     fileprivate func receive(_ dictionary: [String: Any], viaContext: Bool) {
+        if let theme = dictionary[Theme.key] as? String {
+            let d = UserDefaults.standard
+            let theirs = dictionary[Theme.stampKey] as? Double ?? 0
+            let ours = d.double(forKey: Theme.stampKey)
+            var newer = theirs > ours
+            #if os(watchOS)
+            newer = newer || ours == 0 // nothing picked here yet: follow the iPhone
+            #endif
+            if newer {
+                d.set(theirs, forKey: Theme.stampKey)
+                d.set(theme, forKey: Theme.key)
+            }
+        }
         guard var command = SyncCommand(dictionary), command.stamp > lastHandled else { return }
         command.viaContext = viaContext
         guard command.kind != "run" || !viaContext || Date().timeIntervalSince1970 - command.sentAt < 7200 else { return }
@@ -135,7 +175,10 @@ final class Connectivity: NSObject {
 extension Connectivity: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let context = session.receivedApplicationContext
-        Task { @MainActor in self.receive(context, viaContext: true) }
+        Task { @MainActor in
+            self.receive(context, viaContext: true)
+            self.sendTheme()
+        }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {

@@ -6,6 +6,8 @@ Both `IntervalTimer` (iPhone) and `WatchIntervalTimer` (watch) model one infinit
 
 The loop position is expressed as `elapsed` seconds since the loop began. `loopPosition(elapsed:work:rest:)` (in `Shared/Connectivity.swift`) turns that into `(isWork, round, remaining)`, and `seek(to:)` applies it.
 
+The rings do not wait for those ticks: a `TimelineView` redraws them every frame from `remaining(at:)`, so they glide, and the pulse of the last 3 seconds (`Theme.pulse`) stays in step with the countdown. The timeline is paused while the session is paused or the screen is dimmed.
+
 ## Keeping the app running
 
 | Device | Mechanism |
@@ -21,7 +23,7 @@ The loop position is expressed as `elapsed` seconds since the loop began. `loopP
 
 ## Live Activity
 
-`HollyWidgets` is a widget extension. The app pushes a `WorkoutActivityAttributes.ContentState` (`isWork`, `round`, `phaseEnd`, `isPaused`, `secondsLeft`) at each phase change, pause and resume. The countdown text uses `Text(timerInterval:countsDown:)` so the system ticks it without updates. `staleDate` is `phaseEnd + 3 s`; if the app dies the card goes stale and shows "Stopped". Leftover activities are ended at the next launch. The `.small` supplemental family is the watch Smart Stack layout.
+`HollyWidgets` is a widget extension. The app pushes a `WorkoutActivityAttributes.ContentState` (`isWork`, `round`, `phaseEnd`, `isPaused`, `secondsLeft`, `theme`) at each phase change, pause, resume and theme change. The countdown text uses `Text(timerInterval:countsDown:)` so the system ticks it without updates. `staleDate` is `phaseEnd + 3 s`; if the app dies the card goes stale and shows "Stopped". Leftover activities are ended at the next launch. The `.small` supplemental family is the watch Smart Stack layout.
 
 ## Sync (`Shared/Connectivity.swift`)
 
@@ -35,10 +37,16 @@ WatchConnectivity carries one command type, `SyncCommand`: `kind` (`run`, `pause
 - **No echo:** commands applied from the other device are not re-broadcast.
 - **Persistence:** `LoopStore` saves `{running, epoch | elapsed, work, rest}` to `UserDefaults` on every change; each app restores it on launch and then reconciles against the other device's latest context. A `run` older than two hours is discarded.
 
+## Themes (`Shared/Theme.swift`)
+
+A theme is a work and a rest colour, a dim version of each for inactive arcs and tracks (explicit colours, because plain transparency looks muddy on the watch), and an alert colour for the last seconds. On watchOS the main and dim colours are saturated a further 30%.
+
+Either device can choose. The theme travels with every command and on its own through the application context, with a timestamp; the newest choice wins, and a watch where nothing was picked follows the iPhone.
+
 ## Why no HealthKit
 
 An earlier version used `HKWorkoutSession` to keep the watch app alive and log workouts. It was removed by request, which also removed heart rate, Fitness logging, and the iPhone's ability to launch the watch app.
 
 ## Project file
 
-`WorkoutTimer.xcodeproj/project.pbxproj` was written by hand (no XcodeGen/Tuist), so new source files must be added to the right targets in Xcode. `PulseView.swift` and `Connectivity.swift` belong to both app targets; `WorkoutActivityAttributes.swift` to the iPhone app and the widget.
+`WorkoutTimer.xcodeproj/project.pbxproj` was written by hand (no XcodeGen/Tuist), so new source files must be added to the right targets in Xcode. `Connectivity.swift` belongs to both app targets, `Theme.swift` to both apps and the widget, `PulseView.swift` to the apps (only the iPhone draws it), and `WorkoutActivityAttributes.swift` to the iPhone app and the widget. The watch bundles `BarlowCondensed-Bold.ttf`, listed under `UIAppFonts` in its `Info.plist`.

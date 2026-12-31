@@ -9,5 +9,7 @@ struct WorkoutActivityAttributes: ActivityAttributes {
         var phaseEnd: Date
         var isPaused: Bool
         var secondsLeft: Int
+        /// `Theme.id`; the widget can't read the app's settings.
+        var theme: String
     }
 }

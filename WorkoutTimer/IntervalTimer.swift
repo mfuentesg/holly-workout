@@ -28,9 +28,14 @@ final class IntervalTimer {
     private var lastBeepSecond: Int?
     private var activity: Activity<WorkoutActivityAttributes>?
 
+    /// Exact time left at a moment, for drawing between the 0.1 s ticks.
+    func remaining(at date: Date) -> Double {
+        isRunning ? max(0, phaseEnd.timeIntervalSince(date)) : remaining
+    }
+
     var phaseDuration: Double { Double(phase == .work ? workSeconds : restSeconds) }
     var progress: Double { 1 - remaining / phaseDuration }
-    var hasStarted: Bool { isRunning || remaining != Double(workSeconds) || phase != .work || round != 1 }
+    private(set) var hasStarted = false
 
     private init() {
         Connectivity.shared.onCommand = { [weak self] in self?.apply($0) }
@@ -53,6 +58,7 @@ final class IntervalTimer {
             start(broadcast: false)
         } else {
             seek(to: saved.elapsed)
+            hasStarted = true
         }
     }
 
@@ -101,6 +107,7 @@ final class IntervalTimer {
         case "pause":
             if isRunning { pause(broadcast: false) }
             seek(to: c.elapsed)
+            hasStarted = true
             pushActivity()
             persist()
         case "stop":
@@ -113,6 +120,7 @@ final class IntervalTimer {
         guard !isRunning else { return }
         phaseEnd = Date().addingTimeInterval(remaining)
         isRunning = true
+        hasStarted = true
         UIApplication.shared.isIdleTimerDisabled = true
         Cues.shared.activate()
         pushActivity()
@@ -137,6 +145,7 @@ final class IntervalTimer {
     func reset(broadcast shouldBroadcast: Bool = true) {
         if shouldBroadcast { broadcast("stop") }
         stopTicker()
+        hasStarted = false
         endActivity()
         Cues.shared.deactivate()
         phase = .work
@@ -190,6 +199,12 @@ final class IntervalTimer {
         UINotificationFeedbackGenerator().notificationOccurred(phase == .work ? .success : .warning)
     }
 
+    /// Repaints the Live Activity and the watch after the theme changes.
+    func themeChanged() {
+        if hasStarted { pushActivity() }
+        Connectivity.shared.sendTheme()
+    }
+
     // MARK: Live Activity (lock screen, Dynamic Island, Apple Watch Smart Stack)
 
     private func pushActivity() {
@@ -198,7 +213,8 @@ final class IntervalTimer {
             round: round,
             phaseEnd: isRunning ? phaseEnd : Date().addingTimeInterval(remaining),
             isPaused: !isRunning,
-            secondsLeft: Int(remaining.rounded(.up)))
+            secondsLeft: Int(remaining.rounded(.up)),
+            theme: Theme.current.id)
         // If the app dies the countdown can't advance; going stale lets the card say so.
         let content = ActivityContent(state: state, staleDate: isRunning ? phaseEnd.addingTimeInterval(3) : nil)
         if let activity {

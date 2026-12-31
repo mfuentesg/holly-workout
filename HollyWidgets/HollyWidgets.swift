@@ -17,7 +17,7 @@ struct WorkoutLiveActivity: Widget {
             let stale = context.isStale
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(s.isWork ? "WORK" : "REST").font(.title3.weight(.heavy)).foregroundStyle(tint(s))
+                    Text(s.title(stale)).font(.title3.weight(.heavy)).foregroundStyle(s.tint(stale))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     countdown(s, stale).font(.system(size: 40, weight: .bold, design: .rounded))
@@ -26,19 +26,29 @@ struct WorkoutLiveActivity: Widget {
                     Text("Round \(s.round)").foregroundStyle(.secondary)
                 }
             } compactLeading: {
-                Text(s.isWork ? "WORK" : "REST").font(.headline.weight(.heavy)).foregroundStyle(tint(s))
+                if s.isPaused || stale {
+                    Image(systemName: s.symbol(stale)).font(.headline).foregroundStyle(s.tint(stale))
+                        .accessibilityLabel(stale ? "Stopped" : "Paused")
+                } else {
+                    Text(s.title(stale)).font(.headline.weight(.heavy)).foregroundStyle(s.tint(stale))
+                }
             } compactTrailing: {
                 countdown(s, stale).font(.headline).frame(width: 52)
             } minimal: {
-                Image(systemName: "bolt.fill").foregroundStyle(tint(s))
+                Image(systemName: s.symbol(stale)).foregroundStyle(s.tint(stale))
+                    .accessibilityLabel(s.title(stale))
             }
         }
         .supplementalActivityFamilies([.small])
     }
 
-    private func tint(_ s: WorkoutActivityAttributes.ContentState) -> Color { s.isWork ? .green : .orange }
-
     private func countdown(_ s: WorkoutActivityAttributes.ContentState, _ stale: Bool) -> some View { CountdownText(state: s, stale: stale) }
+}
+
+private extension WorkoutActivityAttributes.ContentState {
+    func title(_ stale: Bool) -> String { isPaused && !stale ? "PAUSED" : isWork ? "WORK" : "REST" }
+    func tint(_ stale: Bool) -> Color { isPaused || stale ? .gray : isWork ? Theme.named(theme).work : Theme.named(theme).rest }
+    func symbol(_ stale: Bool) -> String { stale ? "stop.fill" : isPaused ? "pause.fill" : isWork ? "bolt.fill" : "wind" }
 }
 
 private struct CountdownText: View {
@@ -47,9 +57,9 @@ private struct CountdownText: View {
 
     var body: some View {
         if stale {
-            Text("Stopped")
+            Text("Stopped").lineLimit(1).minimumScaleFactor(0.5)
         } else if state.isPaused {
-            Text("\(state.secondsLeft)").monospacedDigit()
+            Text(String(format: "%d:%02d", state.secondsLeft / 60, state.secondsLeft % 60)).monospacedDigit()
         } else {
             Text(timerInterval: Date.now...max(state.phaseEnd, Date.now.addingTimeInterval(1)), countsDown: true)
                 .monospacedDigit().multilineTextAlignment(.trailing)
@@ -63,13 +73,13 @@ private struct WorkoutActivityView: View {
     let state: WorkoutActivityAttributes.ContentState
     let isStale: Bool
 
-    private var tint: Color { state.isWork ? .green : .orange }
+    private var tint: Color { state.tint(isStale) }
 
     var body: some View {
         switch family {
         case .small:
             VStack(spacing: 0) {
-                Text(state.isWork ? "WORK" : "REST")
+                Text(state.title(isStale))
                     .font(.headline.weight(.heavy)).foregroundStyle(tint)
                 CountdownText(state: state, stale: isStale)
                     .font(.system(size: 44, weight: .bold, design: .rounded))
@@ -79,7 +89,7 @@ private struct WorkoutActivityView: View {
         default:
             HStack {
                 VStack(alignment: .leading) {
-                    Text(state.isWork ? "WORK" : "REST")
+                    Text(state.title(isStale))
                         .font(.title2.weight(.heavy)).foregroundStyle(tint)
                     Text("Round \(state.round)").font(.subheadline).foregroundStyle(.secondary)
                 }

@@ -1,37 +1,42 @@
 import SwiftUI
 
-/// A heartbeat: the core thumps and a ripple expands at every second boundary.
+/// The session dial: a thick ring that drains with the phase, its centre filled
+/// during rest. Same drawing as the watch.
 struct PulseView: View {
     let remaining: Double
+    let duration: Double
     let tint: Color
-    let running: Bool
-    /// Outlines around the discs; the watch draws the pulse as solid colour only.
-    var showsRing = true
+    let dim: Color
+    /// Grey track and no fill while paused.
+    let paused: Bool
+    let filled: Bool
+    /// Last seconds: the whole ring flashes in `tint`, as strong as `flash`.
+    var flash = 0.0
+    var pulse = 0.0
 
     var body: some View {
-        let frac = running ? remaining - remaining.rounded(.down) : 1
-        let thump = pow(frac, 6)
-        ZStack {
-            if showsRing {
-                Circle()
-                    .stroke(tint, lineWidth: 3)
-                    .scaleEffect(1 + 0.4 * (1 - frac))
-                    .opacity(running ? 0.6 * frac : 0)
-                Circle()
-                    .fill(tint.opacity(0.22))
-                    .scaleEffect(1 + 0.07 * thump)
-                Circle()
-                    .stroke(tint, lineWidth: 4)
-                    .scaleEffect(1 + 0.07 * thump)
-            } else {
-                Circle()
-                    .fill(tint.opacity(running ? 0.35 * frac : 0))
-                    .scaleEffect(1 + 0.4 * (1 - frac))
-                Circle()
-                    .fill(tint.opacity(0.3 + 0.2 * thump))
-                    .scaleEffect(1 + 0.1 * thump)
+        GeometryReader { geo in
+            let d = min(geo.size.width, geo.size.height)
+            let line = d * 0.085
+            let drawn = line * (1 + 0.27 * pulse)
+            ZStack {
+                if filled {
+                    Circle().fill(dim).padding(line * 1.4)
+                }
+                Circle().stroke(paused ? Color(white: 0.17) : dim, lineWidth: drawn)
+                    .padding(line / 2)
+                if flash > 0 {
+                    Circle().stroke(tint.opacity(flash), lineWidth: drawn)
+                        .padding(line / 2)
+                }
+                Circle().trim(from: 0, to: max(0, min(1, remaining / duration)))
+                    .stroke(tint, style: StrokeStyle(lineWidth: drawn, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(line / 2)
             }
+            .frame(width: d, height: d)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .scaleEffect(0.75)
+        .accessibilityHidden(true)
     }
 }

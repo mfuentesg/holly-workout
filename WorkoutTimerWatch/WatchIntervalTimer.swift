@@ -79,6 +79,11 @@ final class WatchIntervalTimer: NSObject {
         return Double(round - 1) * cycle + (phase == .work ? 0 : Double(workSeconds)) + phaseDuration - rem
     }
 
+    /// Exact time left at a moment, for drawing between the 0.1 s ticks.
+    func remaining(at date: Date) -> Double {
+        isRunning ? max(0, phaseEnd.timeIntervalSince(date)) : remaining
+    }
+
     private func seek(to elapsed: Double) {
         let pos = loopPosition(elapsed: elapsed, work: workSeconds, rest: restSeconds)
         phase = pos.isWork ? .work : .rest
