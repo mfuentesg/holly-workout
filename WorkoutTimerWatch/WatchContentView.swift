@@ -214,9 +214,9 @@ struct WatchContentView: View {
                 .accessibilityLabel("Round \(timer.round)")
 
             if !dimmed {
+                corner("xmark", at: CGPoint(x: 22, y: 175), background: Color(white: 0.29), foreground: .white) { timer.end() }
+                    .accessibilityLabel("End workout")
                 if isPaused {
-                    corner("xmark", at: CGPoint(x: 22, y: 175), background: Color(white: 0.29), foreground: .white) { timer.end() }
-                        .accessibilityLabel("End workout")
                     corner("play.fill", at: CGPoint(x: 140, y: 175), background: tint, foreground: .black) { timer.toggle() }
                         .accessibilityLabel("Resume")
                         .primaryGesture()

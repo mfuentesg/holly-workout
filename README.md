@@ -66,7 +66,7 @@ The watch must be unlocked, on your wrist, and have **Developer Mode** enabled (
 ## Using it
 
 - **Setup:** work and rest are two arcs on one ring, with work selected to begin with. Tap an arc, or tap the time to switch between the two; change it with − / + (hold to repeat), then tap ▶. The watch also takes the Digital Crown; the iPhone also has WORK / REST chips.
-- **While running:** there is only pause; ✕ (end) appears once paused. In the last 3 seconds of each phase the ring pulses in red, or in ice cyan on the warm themes (Ember, Sunset, Blossom, Ruby). With Reduce Motion it only changes colour.
+- **While running:** pause, plus ✕ to cancel the session (on the iPhone in the same row, on the watch in the opposite corner). ✕ stays while paused. In the last 3 seconds of each phase the ring pulses in red, or in ice cyan on the warm themes (Ember, Sunset, Blossom, Ruby). With Reduce Motion it only changes colour.
 - **Themes:** on the iPhone, tap the palette button (top right); on the watch, touch and hold the setup screen. Swipe through the previews (or turn the crown on the watch) and pick one. The other device follows when it can reach this one, or the next time it opens.
 - On first start the watch asks for **notification** permission. Allow it, otherwise cues will not fire while the wrist is down.
 - Enable **Live Activities** for Holly Workout in iPhone Settings if the lock-screen card does not appear.

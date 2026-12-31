@@ -12,7 +12,7 @@
 - Tap the time in setup to switch between work and rest
 - The watch uses Barlow Condensed and boosts colour saturation to compensate for its flatter panel
 - Smoother ring animation
-- Pause is the only button while running; ending a session requires pausing first
+- ✕ sits next to pause while running, so a session can be cancelled without pausing first
 - Paused state is shown clearly in the apps and the Live Activity
 - VoiceOver labels and adjustable durations; Always On layout and double tap on the watch
 

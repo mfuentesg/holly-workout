@@ -198,8 +198,8 @@ struct ContentView: View {
 
     private var sessionControls: some View {
         HStack(spacing: 16) {
+            pill("xmark", label: "End", background: Color(white: 0.29), foreground: .white, width: 80) { timer.reset() }
             if isPaused {
-                pill("xmark", label: "End", background: Color(white: 0.29), foreground: .white) { timer.reset() }
                 pill("play.fill", label: "Resume", background: timer.phase == .work ? theme.work : theme.rest,
                      foreground: .black) { timer.toggle() }
             } else {
@@ -229,10 +229,10 @@ struct ContentView: View {
     }
 
     private func pill(_ icon: String, label: String, background: Color, foreground: Color,
-                      action: @escaping () -> Void) -> some View {
+                      width: CGFloat? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 30, weight: .bold)).foregroundStyle(foreground)
-                .frame(maxWidth: .infinity, minHeight: 80)
+            Image(systemName: icon).font(.system(size: width == nil ? 30 : 24, weight: .bold)).foregroundStyle(foreground)
+                .frame(maxWidth: width ?? .infinity, minHeight: 80)
                 .background(background, in: Capsule())
         }
         .buttonStyle(.plain)
