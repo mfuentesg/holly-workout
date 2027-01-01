@@ -2,12 +2,6 @@ import Observation
 import UserNotifications
 import WatchKit
 
-enum Phase {
-    case work, rest
-
-    var title: String { self == .work ? "WORK" : "REST" }
-}
-
 /// Strong, distinct patterns so cues can be felt mid-exercise. A single tap is
 /// easy to miss with a moving arm, so each cue is a burst of heavy haptics.
 enum Haptics {
@@ -50,9 +44,9 @@ final class WatchIntervalTimer: NSObject {
     var workSeconds: Int = 45
     var restSeconds: Int = 15
 
-    private(set) var phase: Phase = .work
+    private(set) var phase: Phase = .prep
     private(set) var round = 1
-    private(set) var remaining: Double = 45
+    private(set) var remaining = prepSeconds
     private(set) var isRunning = false
     private(set) var isActive = false
 
@@ -61,7 +55,13 @@ final class WatchIntervalTimer: NSObject {
     private var ticker: Timer?
     private var lastBeepSecond: Int?
 
-    var phaseDuration: Double { Double(phase == .work ? workSeconds : restSeconds) }
+    var phaseDuration: Double {
+        switch phase {
+        case .prep: prepSeconds
+        case .work: Double(workSeconds)
+        case .rest: Double(restSeconds)
+        }
+    }
 
     private override init() {
         super.init()
@@ -75,6 +75,7 @@ final class WatchIntervalTimer: NSObject {
     /// Seconds since the loop began, so the iPhone can seek to the same point.
     var elapsed: Double {
         let rem = isRunning ? max(0, phaseEnd.timeIntervalSinceNow) : remaining
+        if phase == .prep { return -rem }
         let cycle = Double(workSeconds + restSeconds)
         return Double(round - 1) * cycle + (phase == .work ? 0 : Double(workSeconds)) + phaseDuration - rem
     }
@@ -86,7 +87,7 @@ final class WatchIntervalTimer: NSObject {
 
     private func seek(to elapsed: Double) {
         let pos = loopPosition(elapsed: elapsed, work: workSeconds, rest: restSeconds)
-        phase = pos.isWork ? .work : .rest
+        phase = pos.phase
         round = pos.round
         remaining = pos.remaining
         lastBeepSecond = nil
@@ -152,7 +153,7 @@ final class WatchIntervalTimer: NSObject {
         guard !isActive else { return }
         // Claim the session before any await so a second Start can't slip in.
         isActive = true
-        seek(to: position?() ?? 0)
+        seek(to: position?() ?? -prepSeconds)
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
 
         let session = WKExtendedRuntimeSession()
@@ -165,7 +166,7 @@ final class WatchIntervalTimer: NSObject {
             seek(to: pausedAt)
             persist()
         } else {
-            seek(to: position?() ?? 0)
+            seek(to: position?() ?? -prepSeconds)
             resume()
         }
         if shouldBroadcast { broadcast("run") }
@@ -199,7 +200,8 @@ final class WatchIntervalTimer: NSObject {
         isRunning = true
         persist()
         scheduleCues()
-        Haptics.play(.go)
+        // "Go" means work starts, so the countdown before it gets a plain tap.
+        Haptics.play(phase == .prep ? .countdown : .go)
         ticker = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -237,8 +239,8 @@ final class WatchIntervalTimer: NSObject {
             phaseEnd = phaseEnd.addingTimeInterval(Double(restSeconds))
             Haptics.play(.rest)
         } else {
+            if phase == .rest { round += 1 }
             phase = .work
-            round += 1
             phaseEnd = phaseEnd.addingTimeInterval(Double(workSeconds))
             Haptics.play(.go)
         }
@@ -282,7 +284,7 @@ extension WatchIntervalTimer {
         }
 
         var boundary = phaseEnd.timeIntervalSinceNow
-        var nextIsWork = phase == .rest
+        var nextIsWork = phase != .work
         var nextRound = phase == .rest ? round + 1 : round
         for i in 0..<30 {
             if i < 6 {

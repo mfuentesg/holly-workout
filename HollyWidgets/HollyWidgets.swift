@@ -46,9 +46,9 @@ struct WorkoutLiveActivity: Widget {
 }
 
 private extension WorkoutActivityAttributes.ContentState {
-    func title(_ stale: Bool) -> String { isPaused && !stale ? "PAUSED" : isWork ? "WORK" : "REST" }
-    func tint(_ stale: Bool) -> Color { isPaused || stale ? .gray : isWork ? Theme.named(theme).work : Theme.named(theme).rest }
-    func symbol(_ stale: Bool) -> String { stale ? "stop.fill" : isPaused ? "pause.fill" : isWork ? "bolt.fill" : "wind" }
+    func title(_ stale: Bool) -> String { isPaused && !stale ? "PAUSED" : isPrep ? "READY" : isWork ? "WORK" : "REST" }
+    func tint(_ stale: Bool) -> Color { isPaused || stale ? .gray : isWork || isPrep ? Theme.named(theme).work : Theme.named(theme).rest }
+    func symbol(_ stale: Bool) -> String { stale ? "stop.fill" : isPaused ? "pause.fill" : isPrep ? "timer" : isWork ? "bolt.fill" : "wind" }
 }
 
 private struct CountdownText: View {

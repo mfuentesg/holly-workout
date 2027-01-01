@@ -43,13 +43,29 @@ struct SyncCommand {
     }
 }
 
+enum Phase {
+    case prep, work, rest
+
+    var title: String {
+        switch self {
+        case .prep: "GET READY"
+        case .work: "WORK"
+        case .rest: "REST"
+        }
+    }
+}
+
+/// Countdown before the first round. The loop starts at `elapsed` zero, so this
+/// stretch is negative time and syncs, pauses and restores like the rest.
+let prepSeconds = 5.0
+
 /// Position in the work/rest loop for a given elapsed time.
-func loopPosition(elapsed: Double, work: Int, rest: Int) -> (isWork: Bool, round: Int, remaining: Double) {
+func loopPosition(elapsed: Double, work: Int, rest: Int) -> (phase: Phase, round: Int, remaining: Double) {
+    if elapsed < 0 { return (.prep, 1, min(prepSeconds, -elapsed)) }
     let cycle = Double(work + rest)
-    let e = max(0, elapsed)
-    let k = (e / cycle).rounded(.down)
-    let w = e - k * cycle
-    return w < Double(work) ? (true, Int(k) + 1, Double(work) - w) : (false, Int(k) + 1, cycle - w)
+    let k = (elapsed / cycle).rounded(.down)
+    let w = elapsed - k * cycle
+    return w < Double(work) ? (.work, Int(k) + 1, Double(work) - w) : (.rest, Int(k) + 1, cycle - w)
 }
 
 /// The loop as it was when the app last changed it, so a relaunch can rejoin it.

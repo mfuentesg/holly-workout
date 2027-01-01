@@ -20,8 +20,8 @@ struct WatchContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var theme: Theme { Theme.named(themeID) }
     private var isPaused: Bool { timer.isActive && !timer.isRunning }
-    private var isWork: Bool { timer.phase == .work }
-    private var tint: Color { isWork ? theme.work : theme.rest }
+    private var isRest: Bool { timer.phase == .rest }
+    private var tint: Color { isRest ? theme.rest : theme.work }
 
     private static let size = CGSize(width: 162, height: 197)
     /// Shared by setup and session, so both screens read the same.
@@ -162,12 +162,12 @@ struct WatchContentView: View {
         let alerting = !isPaused && left <= 3
         let pulse = alerting && !dimmed && !reduceMotion ? Theme.pulse(left) : 0
         let color = isPaused ? Color(red: 0.56, green: 0.56, blue: 0.58) : alerting ? theme.alert : tint
-        let dim = alerting ? theme.alertDim : isWork ? theme.workDim : theme.restDim
+        let dim = alerting ? theme.alertDim : isRest ? theme.restDim : theme.workDim
         let line = Self.ring + 3 * pulse
         let seconds = Int(left.rounded(.up))
         let shown = isPaused ? seconds : max(1, seconds)
         return ZStack {
-            if !isWork && !isPaused && !dimmed {
+            if isRest && !isPaused && !dimmed {
                 Circle().fill(dim)
                     .frame(width: 111, height: 111)
                     .position(x: 81, y: 104)

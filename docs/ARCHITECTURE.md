@@ -4,7 +4,7 @@
 
 Both `IntervalTimer` (iPhone) and `WatchIntervalTimer` (watch) model one infinite loop of `work + rest` seconds. State is **derived from wall-clock deadlines**, not by counting ticks: a 50–100 ms `Timer` only reads `phaseEnd.timeIntervalSinceNow`, so a late tick never causes drift. If several phases elapsed while the app was suspended, `tick()` advances through all of them.
 
-The loop position is expressed as `elapsed` seconds since the loop began. `loopPosition(elapsed:work:rest:)` (in `Shared/Connectivity.swift`) turns that into `(isWork, round, remaining)`, and `seek(to:)` applies it.
+The loop position is expressed as `elapsed` seconds since the loop began. `loopPosition(elapsed:work:rest:)` (in `Shared/Connectivity.swift`) turns that into `(isWork, round, remaining)`, and `seek(to:)` applies it. A new session starts at `elapsed = -prepSeconds` (5 s, fixed): negative time is the "get ready" countdown, so it pauses, persists and syncs like any other phase.
 
 The rings do not wait for those ticks: a `TimelineView` redraws them every frame from `remaining(at:)`, so they glide, and the pulse of the last 3 seconds (`Theme.pulse`) stays in step with the countdown. The timeline is paused while the session is paused or the screen is dimmed.
 

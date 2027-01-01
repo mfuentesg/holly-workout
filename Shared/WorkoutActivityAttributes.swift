@@ -3,6 +3,7 @@ import Foundation
 
 struct WorkoutActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
+        var isPrep: Bool
         var isWork: Bool
         var round: Int
         /// When the current phase ends; the system counts down to it on its own.

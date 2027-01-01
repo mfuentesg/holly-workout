@@ -17,7 +17,7 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var theme: Theme { Theme.named(themeID) }
     private var isPaused: Bool { timer.hasStarted && !timer.isRunning }
-    private var tint: Color { isPaused ? Color(white: 0.56) : timer.phase == .work ? theme.work : theme.rest }
+    private var tint: Color { isPaused ? Color(white: 0.56) : timer.phase == .rest ? theme.rest : theme.work }
     private static let grey = Color(white: 0.17)
 
     var body: some View {
@@ -174,7 +174,7 @@ struct ContentView: View {
         let alerting = !isPaused && left <= 3
         let pulse = alerting && !reduceMotion ? Theme.pulse(left) : 0
         let color = alerting ? theme.alert : tint
-        let dim = alerting ? theme.alertDim : timer.phase == .work ? theme.workDim : theme.restDim
+        let dim = alerting ? theme.alertDim : timer.phase == .rest ? theme.restDim : theme.workDim
         let seconds = Int(left.rounded(.up))
         return GeometryReader { geo in
             let d = min(geo.size.width, geo.size.height)
@@ -200,7 +200,7 @@ struct ContentView: View {
         HStack(spacing: 16) {
             pill("xmark", label: "End", background: Color(white: 0.29), foreground: .white, width: 80) { timer.reset() }
             if isPaused {
-                pill("play.fill", label: "Resume", background: timer.phase == .work ? theme.work : theme.rest,
+                pill("play.fill", label: "Resume", background: timer.phase == .rest ? theme.rest : theme.work,
                      foreground: .black) { timer.toggle() }
             } else {
                 pill("pause.fill", label: "Pause", background: tint, foreground: .black) { timer.toggle() }
@@ -253,7 +253,6 @@ struct ContentView: View {
     private func sync() {
         timer.workSeconds = work
         timer.restSeconds = rest
-        timer.applySettings()
     }
 }
 

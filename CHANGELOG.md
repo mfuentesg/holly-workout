@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- A fixed 5 s "get ready" countdown before the first round
 - Ten colour themes, each a harmonious work / rest pair. Pick one on the iPhone (palette button) or on the watch (touch and hold, then swipe or turn the crown); it syncs between devices and reaches the Live Activity
 - The last 3 seconds of each phase change colour and pulse, on the watch and the iPhone
 - New app icon: a dumbbell inside a timer ring

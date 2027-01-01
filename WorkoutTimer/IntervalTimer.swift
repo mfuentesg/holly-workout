@@ -2,12 +2,6 @@ import ActivityKit
 import Observation
 import UIKit
 
-enum Phase {
-    case work, rest
-
-    var title: String { self == .work ? "WORK" : "REST" }
-}
-
 /// Infinite work/rest loop. Time is derived from wall-clock deadlines, so
 /// ticks that arrive late never make the timer drift.
 @MainActor
@@ -18,9 +12,9 @@ final class IntervalTimer {
     var workSeconds: Int = 45
     var restSeconds: Int = 15
 
-    private(set) var phase: Phase = .work
+    private(set) var phase: Phase = .prep
     private(set) var round = 1
-    private(set) var remaining: Double = 45
+    private(set) var remaining = prepSeconds
     private(set) var isRunning = false
 
     private var phaseEnd = Date()
@@ -33,7 +27,13 @@ final class IntervalTimer {
         isRunning ? max(0, phaseEnd.timeIntervalSince(date)) : remaining
     }
 
-    var phaseDuration: Double { Double(phase == .work ? workSeconds : restSeconds) }
+    var phaseDuration: Double {
+        switch phase {
+        case .prep: prepSeconds
+        case .work: Double(workSeconds)
+        case .rest: Double(restSeconds)
+        }
+    }
     var progress: Double { 1 - remaining / phaseDuration }
     private(set) var hasStarted = false
 
@@ -77,13 +77,14 @@ final class IntervalTimer {
     /// Seconds since the loop began, so the other device can seek to the same point.
     var elapsed: Double {
         let rem = isRunning ? max(0, phaseEnd.timeIntervalSinceNow) : remaining
+        if phase == .prep { return -rem }
         let cycle = Double(workSeconds + restSeconds)
         return Double(round - 1) * cycle + (phase == .work ? 0 : Double(workSeconds)) + phaseDuration - rem
     }
 
     private func seek(to elapsed: Double) {
         let pos = loopPosition(elapsed: elapsed, work: workSeconds, rest: restSeconds)
-        phase = pos.isWork ? .work : .rest
+        phase = pos.phase
         round = pos.round
         remaining = pos.remaining
         lastBeepSecond = nil
@@ -148,16 +149,11 @@ final class IntervalTimer {
         hasStarted = false
         endActivity()
         Cues.shared.deactivate()
-        phase = .work
+        phase = .prep
         round = 1
-        remaining = Double(workSeconds)
+        remaining = prepSeconds
         lastBeepSecond = nil
         LoopStore.clear()
-    }
-
-    /// Call when durations are edited while idle.
-    func applySettings() {
-        if !hasStarted { remaining = Double(workSeconds) }
     }
 
     private func stopTicker() {
@@ -191,8 +187,8 @@ final class IntervalTimer {
             phase = .rest
             phaseEnd = phaseEnd.addingTimeInterval(Double(restSeconds))
         } else {
+            if phase == .rest { round += 1 }
             phase = .work
-            round += 1
             phaseEnd = phaseEnd.addingTimeInterval(Double(workSeconds))
         }
         lastBeepSecond = nil
@@ -209,6 +205,7 @@ final class IntervalTimer {
 
     private func pushActivity() {
         let state = WorkoutActivityAttributes.ContentState(
+            isPrep: phase == .prep,
             isWork: phase == .work,
             round: round,
             phaseEnd: isRunning ? phaseEnd : Date().addingTimeInterval(remaining),
